@@ -1,4 +1,4 @@
-# `go-wag`: PQC-ready Go SDK for Workload Authorization Grant (WAG)
+# PQC-ready Go SDK for Workload Authorization Grant (WAG)
 
 [![Go CI](https://github.com/Cyber-Def/go-wag/actions/workflows/ci.yml/badge.svg)](https://github.com/Cyber-Def/go-wag/actions/workflows/ci.yml)
 
