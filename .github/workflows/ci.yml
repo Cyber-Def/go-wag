@@ -1,0 +1,62 @@
+name: Go CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - name: Check formatting
+        run: |
+          UNFORMATTED=$(gofmt -s -l .)
+          if [ -n "$UNFORMATTED" ]; then
+            echo "Unformatted files:"
+            echo "$UNFORMATTED"
+            exit 1
+          fi
+
+      - name: Verify zero external dependencies
+        run: |
+          if grep -q '^require' go.mod; then
+            echo "go.mod must remain zero-dependency"
+            exit 1
+          fi
+          go mod tidy -diff
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: latest
+
+      - name: Run tests with race detector
+        run: go test -v -race -cover ./...
+
+      - name: Run fuzz tests
+        run: |
+          go test -fuzz=FuzzDecodeCompactJWS -fuzztime=5s .
+          go test -fuzz=FuzzVerifyWAGToken -fuzztime=5s .
+          go test -fuzz=FuzzParseTokenRequest -fuzztime=5s .
+
+      - name: Run govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
